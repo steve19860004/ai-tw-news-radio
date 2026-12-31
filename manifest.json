@@ -1,0 +1,11 @@
+{
+  "name": "AI × 台灣 重點聽新聞",
+  "short_name": "聽新聞",
+  "description": "免動手用聽的新聞電台：自動整理最新 AI 重點與台灣焦點新聞",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#0f172a",
+  "orientation": "portrait",
+  "icons": []
+}

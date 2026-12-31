@@ -1,0 +1,71 @@
+name: 打包 APK
+
+on:
+  push:
+    branches: ['**']
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 打包網頁與主播 MP3 到 Android assets
+        run: |
+          mkdir -p app/src/main/assets/audio
+          cp index.html manifest.json news_data.json app/src/main/assets/
+          if ls audio/*.mp3 >/dev/null 2>&1; then
+            cp audio/*.mp3 app/src/main/assets/audio/
+          fi
+          ls -lh app/src/main/assets/ app/src/main/assets/audio/ || true
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: 解開簽章（有設 Secrets 才會用）
+        env:
+          KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > release.jks
+            echo "SIGNED=正式簽章（之後可以覆蓋安裝）" >> "$GITHUB_ENV"
+          else
+            echo "SIGNED=測試簽章（首次安裝可直接使用）" >> "$GITHUB_ENV"
+          fi
+
+      - name: 編譯 APK
+        env:
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: gradle :app:assembleRelease --no-daemon
+
+      - name: 整理檔名與版本
+        run: |
+          VER=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
+          echo "VER=$VER" >> "$GITHUB_ENV"
+          echo "MSG=$(git log -1 --pretty=%s)" >> "$GITHUB_ENV"
+          cp app/build/outputs/apk/release/app-release.apk AINewsRadio.apk
+
+      - name: 發佈到 Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VER }}-b${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: AI × 台灣 重點聽新聞 v${{ env.VER }}（build ${{ github.run_number }}）
+          body: |
+            簽章：${{ env.SIGNED }}
+            更新內容：${{ env.MSG }}
+          files: AINewsRadio.apk
+          make_latest: true

@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1020" />
+  <title>AI × 台灣 重點聽新聞</title>
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg-2: #0d1426;
+      --card: rgba(18, 27, 48, 0.88);
+      --card-hover: rgba(27, 40, 69, 0.94);
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --ai: #38bdf8;
+      --ai-bg: rgba(56, 189, 248, 0.14);
+      --tw: #fbbf24;
+      --tw-bg: rgba(251, 191, 36, 0.14);
+      --accent: #6366f1;
+      --accent-2: #22d3ee;
+      --ok: #34d399;
+      --radius: 20px;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+      background:
+        radial-gradient(900px 500px at 15% -10%, rgba(56, 189, 248, 0.18), transparent 60%),
+        radial-gradient(800px 480px at 90% 0%, rgba(99, 102, 241, 0.22), transparent 55%),
+        linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px 14px 48px;
+      line-height: 1.6;
+    }
+
+    .wrap { max-width: 780px; margin: 0 auto; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 44px; height: 44px; border-radius: 14px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-size: 22px;
+      box-shadow: 0 10px 25px rgba(56, 189, 248, 0.28);
+      flex-shrink: 0;
+    }
+    .brand h1 { font-size: 1.18rem; font-weight: 800; letter-spacing: 0.02em; }
+    .brand .sub { font-size: 0.78rem; color: var(--muted); }
+
+    .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-pill {
+      appearance: none;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.12);
+      color: #e0f2fe;
+      padding: 8px 13px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .btn-pill:hover { background: rgba(56, 189, 248, 0.22); }
+    .btn-pill:active { transform: scale(0.97); }
+    .btn-pill:disabled { opacity: 0.55; cursor: wait; }
+    .btn-digest {
+      border-color: rgba(52, 211, 153, 0.42);
+      background: rgba(52, 211, 153, 0.14);
+      color: #d1fae5;
+    }
+    .btn-digest:hover { background: rgba(52, 211, 153, 0.24); }
+
+    .player {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 18px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+      margin-bottom: 16px;
+    }
+
+    .player-meta {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 10px; flex-wrap: wrap;
+    }
+
+    .badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 999px;
+      font-size: 0.74rem; font-weight: 700;
+    }
+    .badge.ai { background: var(--ai-bg); color: var(--ai); border: 1px solid rgba(56, 189, 248, 0.28); }
+    .badge.tw { background: var(--tw-bg); color: var(--tw); border: 1px solid rgba(251, 191, 36, 0.28); }
+    .badge.mp3 { background: rgba(52, 211, 153, 0.14); color: var(--ok); border: 1px solid rgba(52, 211, 153, 0.3); }
+
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 0.78rem; color: var(--muted);
+    }
+    .eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
+    .eq span {
+      width: 3px; height: 5px; border-radius: 2px;
+      background: var(--accent-2); opacity: 0.35;
+    }
+    .playing .eq span { opacity: 1; animation: bounce 0.9s infinite ease-in-out; }
+    .playing .eq span:nth-child(2) { animation-delay: 0.18s; }
+    .playing .eq span:nth-child(3) { animation-delay: 0.36s; }
+    .playing .eq span:nth-child(4) { animation-delay: 0.54s; }
+    @keyframes bounce { 0%, 100% { height: 4px; } 50% { height: 14px; } }
+
+    .now-title { font-size: 1.24rem; font-weight: 800; line-height: 1.4; margin-bottom: 10px; }
+
+    .transcript {
+      background: rgba(7, 11, 20, 0.58);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: 14px;
+      padding: 13px 14px;
+      font-size: 0.95rem;
+      color: #dbeafe;
+      min-height: 74px;
+      margin-bottom: 12px;
+    }
+    .transcript .sent { opacity: 0.55; transition: opacity 0.2s ease; cursor: pointer; }
+    .transcript .sent.active { opacity: 1; color: #fff; font-weight: 600; }
+
+    .now-foot {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.76rem; color: var(--muted); margin-bottom: 12px; gap: 10px; flex-wrap: wrap;
+    }
+    .now-foot a { color: var(--ai); text-decoration: none; }
+
+    /* Audio seek bar */
+    .progress-wrap { margin-bottom: 16px; }
+    .seek {
+      width: 100%;
+      accent-color: #22d3ee;
+      height: 6px;
+      cursor: pointer;
+    }
+    .progress-labels {
+      display: flex; justify-content: space-between;
+      font-size: 0.74rem; color: var(--muted); margin-top: 4px;
+    }
+
+    .controls {
+      display: flex; align-items: center; justify-content: center;
+      gap: 12px; margin-bottom: 16px;
+    }
+    .ctrl-btn {
+      appearance: none; border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05); color: var(--text);
+      width: 48px; height: 48px; border-radius: 50%;
+      font-size: 1.15rem; cursor: pointer; display: grid; place-items: center;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .ctrl-btn:hover { background: rgba(255, 255, 255, 0.12); }
+    .ctrl-btn:active { transform: scale(0.94); }
+    .ctrl-play {
+      width: 72px; height: 72px; font-size: 1.7rem; border: none;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #06101f;
+      box-shadow: 0 12px 30px rgba(34, 211, 238, 0.35);
+    }
+    .ctrl-mini { width: 42px; height: 42px; font-size: 0.86rem; color: var(--muted); }
+
+    .settings {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+    }
+    .field label { display: block; font-size: 0.72rem; color: var(--muted); margin-bottom: 4px; }
+    .field select {
+      width: 100%; background: rgba(7, 11, 20, 0.72); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 10px; font-size: 0.84rem; outline: none;
+    }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tab {
+      appearance: none; border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04); color: var(--muted);
+      padding: 7px 14px; border-radius: 999px;
+      font-size: 0.84rem; font-weight: 700; cursor: pointer;
+    }
+    .tab.active { background: #f8fafc; color: #0b1020; border-color: #f8fafc; }
+
+    .list { display: flex; flex-direction: column; gap: 10px; }
+    .item {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 13px 15px; cursor: pointer;
+      display: grid; grid-template-columns: 32px 1fr; gap: 12px; align-items: start;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .item:hover { background: var(--card-hover); }
+    .item.active {
+      border-color: var(--accent-2);
+      box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.3), 0 12px 28px rgba(0, 0, 0, 0.35);
+    }
+    .idx {
+      width: 30px; height: 30px; border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06); color: var(--muted);
+      display: grid; place-items: center; font-size: 0.82rem; font-weight: 800; margin-top: 2px;
+    }
+    .item.active .idx { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #07101f; }
+    .item-head { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 4px; }
+    .item-title { font-size: 0.96rem; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+    .item-sum {
+      font-size: 0.82rem; color: var(--muted);
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .item-src { font-size: 0.72rem; color: #64748b; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: 22px;
+      transform: translateX(-50%) translateY(80px);
+      background: #1e293b; color: #f8fafc;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      padding: 10px 16px; border-radius: 999px;
+      font-size: 0.84rem; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5);
+      opacity: 0; pointer-events: none;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+      z-index: 99; max-width: 92vw; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .tip { margin-top: 18px; font-size: 0.76rem; color: #64748b; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">🎙️</div>
+        <div>
+          <h1>AI × 台灣 重點聽新聞</h1>
+          <div class="sub" id="editionText">載入中...</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="btn-pill btn-digest" id="digestBtn" type="button" style="display:none;">▶ 早報完整連播</button>
+        <button class="btn-pill" id="refreshBtn" type="button">🔄 更新新聞</button>
+      </div>
+    </header>
+
+    <section class="player" id="playerCard">
+      <div class="player-meta">
+        <div class="badges">
+          <span class="badge ai" id="nowBadge">AI 重點</span>
+          <span class="badge mp3" id="engineBadge">主播 MP3</span>
+        </div>
+        <div class="status-pill">
+          <div class="eq" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+          <span id="statusText">準備好隨時開聽</span>
+        </div>
+      </div>
+
+      <h2 class="now-title" id="nowTitle">按下播放，開始收聽今日重點</h2>
+
+      <div class="transcript" id="transcriptBox">
+        <span class="sent active">點選播放按鈕即可連續播報最新 AI 重點與台灣焦點新聞。</span>
+      </div>
+
+      <div class="now-foot">
+        <span id="nowSource">來源：—</span>
+        <a id="nowLink" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">閱讀原文 ↗</a>
+      </div>
+
+      <div class="progress-wrap">
+        <input class="seek" id="seekBar" type="range" min="0" max="100" value="0" step="0.1" />
+        <div class="progress-labels">
+          <span id="timeNow">0:00 / 0:00</span>
+          <span id="progressCount">0 / 0 則</span>
+          <span id="sleepCountdown"></span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="ctrl-btn ctrl-mini" id="back10Btn" type="button" title="倒退 10 秒">-10s</button>
+        <button class="ctrl-btn" id="prevBtn" type="button" title="上一則">⏮</button>
+        <button class="ctrl-btn ctrl-play" id="playBtn" type="button" title="播放 / 暫停">▶</button>
+        <button class="ctrl-btn" id="nextBtn" type="button" title="下一則">⏭</button>
+        <button class="ctrl-btn ctrl-mini" id="fwd10Btn" type="button" title="快轉 10 秒">+10s</button>
+      </div>
+
+      <div class="settings">
+        <div class="field">
+          <label for="voiceSelect">台灣主播語音（Edge-TTS）</label>
+          <select id="voiceSelect">
+            <option value="zh-TW-HsiaoChenNeural">曉臻（台灣自然女聲）</option>
+            <option value="zh-TW-YunJheNeural">雲哲（台灣沉穩男聲）</option>
+            <option value="zh-TW-HsiaoYuNeural">曉雨（台灣清新女聲）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="rateSelect">播放速度</label>
+          <select id="rateSelect">
+            <option value="0.85">0.85x 慢速</option>
+            <option value="1.0" selected>1.0x 主播原速</option>
+            <option value="1.15">1.15x 輕快</option>
+            <option value="1.3">1.3x 快速</option>
+            <option value="1.5">1.5x 倍速</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="sleepSelect">睡眠定時</label>
+          <select id="sleepSelect">
+            <option value="0" selected>關閉</option>
+            <option value="track">播完本則停止</option>
+            <option value="10">10 分鐘後停止</option>
+            <option value="20">20 分鐘後停止</option>
+            <option value="30">30 分鐘後停止</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-filter="all" type="button">全部連播 (<span id="cntAll">0</span>)</button>
+      <button class="tab" data-filter="ai" type="button">🤖 AI 重點 (<span id="cntAi">0</span>)</button>
+      <button class="tab" data-filter="tw" type="button">🇹🇼 台灣焦點 (<span id="cntTw">0</span>)</button>
+    </div>
+
+    <section class="list" id="playlist"></section>
+
+    <p class="tip">
+      🎙️ 已支援 Edge-TTS 真實台灣主播 MP3 音檔（曉臻／雲哲／曉雨）＋每日早上 07:30 自動更新。<br />
+      📱 Android 獨立 APK 內建今日主播 MP3，出門離線也能聽；點「更新新聞」可直接抓最新 Google 新聞。
+    </p>
+  </div>
+
+  <audio id="audioEl" preload="auto"></audio>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const isAndroidApp = Boolean(window.AndroidBridge && typeof window.AndroidBridge.fetchLiveNews === "function");
+
+    const state = {
+      data: null,
+      allItems: [],
+      filtered: [],
+      filter: "all",
+      currentIdx: 0,
+      digestMode: false,
+      mode: "mp3", // "mp3" | "tts"
+      isPlaying: false,
+      isPaused: false,
+      rate: parseFloat(localStorage.getItem("newsRadioRate") || "1.0"),
+      voice: localStorage.getItem("newsRadioEdgeVoice") || "zh-TW-HsiaoChenNeural",
+      sleepMode: "0",
+      sleepEndTs: 0,
+      sleepTimer: null,
+      speechToken: 0,
+      sentIdx: 0,
+      sentences: [],
+    };
+
+    const el = {
+      audio: document.getElementById("audioEl"),
+      editionText: document.getElementById("editionText"),
+      digestBtn: document.getElementById("digestBtn"),
+      refreshBtn: document.getElementById("refreshBtn"),
+      playerCard: document.getElementById("playerCard"),
+      nowBadge: document.getElementById("nowBadge"),
+      engineBadge: document.getElementById("engineBadge"),
+      statusText: document.getElementById("statusText"),
+      nowTitle: document.getElementById("nowTitle"),
+      transcriptBox: document.getElementById("transcriptBox"),
+      nowSource: document.getElementById("nowSource"),
+      nowLink: document.getElementById("nowLink"),
+      seekBar: document.getElementById("seekBar"),
+      timeNow: document.getElementById("timeNow"),
+      progressCount: document.getElementById("progressCount"),
+      sleepCountdown: document.getElementById("sleepCountdown"),
+      playBtn: document.getElementById("playBtn"),
+      prevBtn: document.getElementById("prevBtn"),
+      nextBtn: document.getElementById("nextBtn"),
+      back10Btn: document.getElementById("back10Btn"),
+      fwd10Btn: document.getElementById("fwd10Btn"),
+      voiceSelect: document.getElementById("voiceSelect"),
+      rateSelect: document.getElementById("rateSelect"),
+      sleepSelect: document.getElementById("sleepSelect"),
+      playlist: document.getElementById("playlist"),
+      cntAll: document.getElementById("cntAll"),
+      cntAi: document.getElementById("cntAi"),
+      cntTw: document.getElementById("cntTw"),
+      toast: document.getElementById("toast"),
+    };
+
+    let toastTimer = null;
+    function showToast(msg) {
+      el.toast.textContent = msg;
+      el.toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.toast.classList.remove("show"), 3200);
+    }
+
+    function fmtTime(sec) {
+      if (!isFinite(sec) || sec < 0) return "0:00";
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${String(s).padStart(2, "0")}`;
+    }
+
+    function splitSentences(text) {
+      if (!text) return [];
+      return (text.match(/[^。！？；\n]+[。！？；]?/g) || [text]).map(s => s.trim()).filter(Boolean);
+    }
+
+    function stopAll() {
+      state.speechToken += 1;
+      el.audio.pause();
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      state.isPlaying = false;
+      state.isPaused = false;
+      updateUI();
+    }
+
+    function updateUI() {
+      el.playerCard.classList.toggle("playing", state.isPlaying && !state.isPaused);
+      el.playBtn.textContent = (state.isPlaying && !state.isPaused) ? "⏸" : "▶";
+      el.engineBadge.textContent = state.mode === "mp3" ? "🎙️ 主播 MP3" : "🔊 裝置語音";
+      if (!state.isPlaying) el.statusText.textContent = "準備好隨時開聽";
+      else if (state.isPaused) el.statusText.textContent = "已暫停";
+      else el.statusText.textContent = state.digestMode ? "早報完整連播中…" : "正在播報中…";
+    }
+
+    function applyNewsData(data, saveCache = true) {
+      if (!data || !Array.isArray(data.items) || !data.items.length) return;
+      state.data = data;
+      state.allItems = data.items;
+      const voiceNote = data.voice_label ? ` · 主播：${data.voice_label}` : "";
+      el.editionText.textContent = `${data.edition || "最新速報"} · 更新於 ${data.updated_at || "剛剛"}${voiceNote}`;
+      if (data.voice) {
+        state.voice = data.voice;
+        el.voiceSelect.value = data.voice;
+      }
+      el.digestBtn.style.display = data.digest_audio ? "inline-flex" : "none";
+      if (saveCache) {
+        try { localStorage.setItem("newsRadioCache", JSON.stringify(data)); } catch (_) {}
+      }
+      el.cntAll.textContent = state.allItems.length;
+      el.cntAi.textContent = state.allItems.filter(x => x.category === "ai").length;
+      el.cntTw.textContent = state.allItems.filter(x => x.category === "tw").length;
+      applyFilter(state.filter, false);
+    }
+
+    function applyFilter(filter, resetPlay = true) {
+      state.filter = filter;
+      state.digestMode = false;
+      document.querySelectorAll(".tab").forEach(btn => btn.classList.toggle("active", btn.dataset.filter === filter));
+      state.filtered = filter === "all" ? state.allItems.slice() : state.allItems.filter(x => x.category === filter);
+      if (resetPlay) stopAll();
+      state.currentIdx = 0;
+      state.sentIdx = 0;
+      renderPlaylist();
+      renderNowPlaying();
+    }
+
+    function renderPlaylist() {
+      el.playlist.innerHTML = state.filtered.map((item, i) => `
+        <article class="item ${!state.digestMode && i === state.currentIdx ? "active" : ""}" data-idx="${i}">
+          <div class="idx">${i + 1}</div>
+          <div>
+            <div class="item-head">
+              <span class="badge ${item.category}">${item.category === "ai" ? "🤖 " : "🇹🇼 "}${item.tag || (item.category === "ai" ? "AI" : "台灣")}</span>
+              ${item.audio_url ? '<span class="badge mp3">MP3</span>' : ""}
+              <span class="item-src">${item.source || ""} · ${item.published_at || ""}</span>
+            </div>
+            <div class="item-title">${item.title}</div>
+            <div class="item-sum">${item.summary || ""}</div>
+          </div>
+        </article>
+      `).join("");
+      el.playlist.querySelectorAll(".item").forEach(node => {
+        node.addEventListener("click", () => playIndex(Number(node.dataset.idx)));
+      });
+    }
+
+    function renderNowPlaying() {
+      if (state.digestMode && state.data?.digest_audio) {
+        el.nowBadge.className = "badge ai";
+        el.nowBadge.textContent = "🎙️ 每日早報連播";
+        el.nowTitle.textContent = `${state.data.edition || "今日重點"} — 完整主播連播版`;
+        el.transcriptBox.innerHTML = `<span class="sent active">共 ${state.allItems.length} 則新聞（AI 焦點＋台灣重點）一次聽完，支援拖曳進度條與快轉／倒退 10 秒。</span>`;
+        el.nowSource.textContent = `主播：${state.data.voice_label || "曉臻（台灣自然女聲）"}`;
+        el.nowLink.style.display = "none";
+        el.progressCount.textContent = `連播共 ${state.allItems.length} 則`;
+        updateMediaSession({ title: el.nowTitle.textContent, source: el.nowSource.textContent, category: "ai" });
+        return;
+      }
+      const item = state.filtered[state.currentIdx];
+      const total = state.filtered.length;
+      if (!item) return;
+      state.sentences = splitSentences(item.script || item.summary || item.title);
+      state.mode = item.audio_url ? "mp3" : "tts";
+      el.nowBadge.className = `badge ${item.category}`;
+      el.nowBadge.textContent = `${item.category === "ai" ? "🤖 " : "🇹🇼 "}${item.tag || (item.category === "ai" ? "AI 焦點" : "台灣焦點")}`;
+      el.nowTitle.textContent = item.title;
+      el.nowSource.textContent = `來源：${item.source || "綜合新聞"} · ${item.published_at || ""}`;
+      if (item.url && item.url.startsWith("http")) {
+        el.nowLink.href = item.url;
+        el.nowLink.style.display = "inline";
+      } else {
+        el.nowLink.style.display = "none";
+      }
+      el.transcriptBox.innerHTML = state.sentences.map((s, i) =>
+        `<span class="sent ${i === state.sentIdx || state.mode === "mp3" ? "active" : ""}" data-sidx="${i}">${s}</span>`
+      ).join(" ");
+      el.progressCount.textContent = `${state.currentIdx + 1} / ${total} 則`;
+      el.playlist.querySelectorAll(".item").forEach((n, i) => n.classList.toggle("active", i === state.currentIdx));
+      const active = el.playlist.querySelector(".item.active");
+      if (active) active.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      updateMediaSession(item);
+      updateUI();
+    }
+
+    function playDigestMP3() {
+      if (!state.data?.digest_audio) return;
+      stopAll();
+      state.digestMode = true;
+      state.mode = "mp3";
+      renderNowPlaying();
+      el.audio.src = state.data.digest_audio + (location.protocol.startsWith("http") ? `?t=${Date.now()}` : "");
+      el.audio.playbackRate = state.rate;
+      el.audio.play().then(() => {
+        state.isPlaying = true;
+        state.isPaused = false;
+        updateUI();
+      }).catch(() => showToast("無法自動播放音檔，請再點一次播放鍵"));
+    }
+
+    function playMP3Item(item) {
+      el.audio.src = item.audio_url + (location.protocol.startsWith("http") ? `?t=${Date.now()}` : "");
+      el.audio.playbackRate = state.rate;
+      el.audio.play().then(() => {
+        state.isPlaying = true;
+        state.isPaused = false;
+        updateUI();
+      }).catch(() => {
+        // MP3 若遺失，自動降級回裝置語音
+        state.mode = "tts";
+        speakTTS(item);
+      });
+    }
+
+    function speakTTS(item) {
+      if (!("speechSynthesis" in window)) {
+        showToast("這個環境沒有可用語音引擎");
+        return;
+      }
+      state.sentences = splitSentences(item.script || item.summary || item.title);
+      if (state.sentIdx >= state.sentences.length) {
+        onTrackEnded();
+        return;
+      }
+      const token = ++state.speechToken;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(state.sentences[state.sentIdx]);
+      const vs = window.speechSynthesis.getVoices() || [];
+      const zhTw = vs.find(v => (v.lang || "").toLowerCase() === "zh-tw") || vs.find(v => (v.lang || "").toLowerCase().startsWith("zh"));
+      if (zhTw) utter.voice = zhTw;
+      utter.lang = "zh-TW";
+      utter.rate = state.rate;
+      utter.onend = () => {
+        if (token !== state.speechToken || !state.isPlaying || state.isPaused) return;
+        state.sentIdx += 1;
+        setTimeout(() => speakTTS(item), 150);
+      };
+      state.isPlaying = true;
+      state.isPaused = false;
+      updateUI();
+      window.speechSynthesis.speak(utter);
+    }
+
+    function playIndex(idx) {
+      if (!state.filtered.length) return;
+      stopAll();
+      state.digestMode = false;
+      state.currentIdx = Math.max(0, Math.min(idx, state.filtered.length - 1));
+      state.sentIdx = 0;
+      const item = state.filtered[state.currentIdx];
+      state.mode = item.audio_url ? "mp3" : "tts";
+      renderNowPlaying();
+      if (state.mode === "mp3") playMP3Item(item);
+      else speakTTS(item);
+    }
+
+    function onTrackEnded() {
+      if (state.sleepMode === "track" || state.digestMode) {
+        stopAll();
+        showToast(state.digestMode ? "早報連播完畢 🎉" : "已播完本則，自動停止");
+        return;
+      }
+      if (state.currentIdx + 1 < state.filtered.length) playIndex(state.currentIdx + 1);
+      else {
+        stopAll();
+        el.statusText.textContent = "全部新聞播報完畢 🎉";
+        showToast("今天的重點新聞已全部播報完畢！");
+      }
+    }
+
+    function togglePlay() {
+      if (!state.isPlaying) {
+        if (state.digestMode && state.data?.digest_audio) playDigestMP3();
+        else playIndex(state.currentIdx);
+        return;
+      }
+      if (state.mode === "mp3") {
+        if (el.audio.paused) { el.audio.play(); state.isPaused = false; }
+        else { el.audio.pause(); state.isPaused = true; }
+      } else {
+        if (state.isPaused) { window.speechSynthesis.resume(); state.isPaused = false; }
+        else { window.speechSynthesis.pause(); state.isPaused = true; }
+      }
+      updateUI();
+    }
+
+    function updateMediaSession(item) {
+      if (!("mediaSession" in navigator) || !item) return;
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: item.title,
+          artist: item.source || "AI × 台灣 重點聽新聞",
+          album: item.category === "ai" ? "AI 焦點" : "台灣重點",
+        });
+        navigator.mediaSession.setActionHandler("play", () => { if (!state.isPlaying || state.isPaused) togglePlay(); });
+        navigator.mediaSession.setActionHandler("pause", () => { if (state.isPlaying && !state.isPaused) togglePlay(); });
+        navigator.mediaSession.setActionHandler("previoustrack", () => playIndex(state.currentIdx - 1));
+        navigator.mediaSession.setActionHandler("nexttrack", () => playIndex(state.currentIdx + 1));
+      } catch (_) {}
+    }
+
+    function setSleepMode(val) {
+      state.sleepMode = val;
+      clearInterval(state.sleepTimer);
+      state.sleepTimer = null;
+      if (val === "0") { el.sleepCountdown.textContent = ""; return; }
+      if (val === "track") { el.sleepCountdown.textContent = "⏱ 播完本則停止"; return; }
+      state.sleepEndTs = Date.now() + Number(val) * 60000;
+      const tick = () => {
+        const left = Math.max(0, state.sleepEndTs - Date.now());
+        if (left <= 0) {
+          clearInterval(state.sleepTimer);
+          el.sleepCountdown.textContent = "";
+          el.sleepSelect.value = "0";
+          state.sleepMode = "0";
+          stopAll();
+          showToast("睡眠定時已到，自動停止 🌙");
+          return;
+        }
+        el.sleepCountdown.textContent = `⏱ ${fmtTime(left / 1000)}`;
+      };
+      tick();
+      state.sleepTimer = setInterval(tick, 1000);
+    }
+
+    async function refreshNews() {
+      el.refreshBtn.disabled = true;
+      el.refreshBtn.textContent = "⏳ 更新中…";
+      try {
+        if (isAndroidApp) {
+          const raw = window.AndroidBridge.fetchLiveNews();
+          const data = JSON.parse(raw);
+          if (data.error) throw new Error(data.error);
+          applyNewsData(data, true);
+          showToast(`已抓取手機最新新聞（共 ${data.items.length} 則）✅`);
+        } else {
+          const res = await fetch("/api/refresh", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ voice: state.voice, with_tts: true }),
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          applyNewsData(data, true);
+          showToast(`已更新最新新聞與主播 MP3（${data.items.length} 則）✅`);
+        }
+      } catch (err) {
+        showToast("更新失敗：請確認網路連線或已啟動電腦伺服器");
+      } finally {
+        el.refreshBtn.disabled = false;
+        el.refreshBtn.textContent = "🔄 更新新聞";
+      }
+    }
+
+    async function changeVoice(newVoice) {
+      state.voice = newVoice;
+      localStorage.setItem("newsRadioEdgeVoice", newVoice);
+      if (isAndroidApp || !location.protocol.startsWith("http")) {
+        showToast("切換主播需透過電腦伺服器重新合成 MP3");
+        return;
+      }
+      el.refreshBtn.disabled = true;
+      showToast("正在用新主播合成 MP3，請稍候約 10 秒…");
+      try {
+        const res = await fetch("/api/synth", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ voice: newVoice }),
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        applyNewsData(data, true);
+        showToast(`已切換主播：${data.voice_label} ✅`);
+      } catch (_) {
+        showToast("合成新主播失敗，維持原音檔");
+      } finally {
+        el.refreshBtn.disabled = false;
+      }
+    }
+
+    async function loadInitial() {
+      const urls = location.protocol.startsWith("http")
+        ? ["/api/news", "./news_data.json"]
+        : ["./news_data.json"];
+      for (const u of urls) {
+        try {
+          const res = await fetch(u, { cache: "no-store" });
+          if (res.ok) {
+            const data = await res.json();
+            if (data?.items?.length) { applyNewsData(data, true); return; }
+          }
+        } catch (_) {}
+      }
+      try {
+        const cached = JSON.parse(localStorage.getItem("newsRadioCache") || "null");
+        if (cached?.items?.length) { applyNewsData(cached, false); return; }
+      } catch (_) {}
+    }
+
+    // Audio element events
+    el.audio.addEventListener("ended", onTrackEnded);
+    el.audio.addEventListener("timeupdate", () => {
+      if (state.mode !== "mp3") return;
+      const d = el.audio.duration || 0;
+      const c = el.audio.currentTime || 0;
+      el.timeNow.textContent = `${fmtTime(c)} / ${fmtTime(d)}`;
+      if (d > 0) el.seekBar.value = String((c / d) * 100);
+    });
+    el.seekBar.addEventListener("input", () => {
+      if (state.mode === "mp3" && el.audio.duration > 0) {
+        el.audio.currentTime = (Number(el.seekBar.value) / 100) * el.audio.duration;
+      }
+    });
+
+    el.playBtn.addEventListener("click", togglePlay);
+    el.digestBtn.addEventListener("click", playDigestMP3);
+    el.prevBtn.addEventListener("click", () => playIndex(Math.max(0, state.currentIdx - 1)));
+    el.nextBtn.addEventListener("click", () => playIndex(Math.min(state.filtered.length - 1, state.currentIdx + 1)));
+    el.back10Btn.addEventListener("click", () => { if (state.mode === "mp3") el.audio.currentTime = Math.max(0, el.audio.currentTime - 10); });
+    el.fwd10Btn.addEventListener("click", () => { if (state.mode === "mp3") el.audio.currentTime = Math.min(el.audio.duration || 0, el.audio.currentTime + 10); });
+    el.refreshBtn.addEventListener("click", refreshNews);
+    el.voiceSelect.addEventListener("change", () => changeVoice(el.voiceSelect.value));
+    el.rateSelect.value = String(state.rate);
+    el.rateSelect.addEventListener("change", () => {
+      state.rate = parseFloat(el.rateSelect.value);
+      localStorage.setItem("newsRadioRate", String(state.rate));
+      el.audio.playbackRate = state.rate;
+    });
+    el.sleepSelect.addEventListener("change", () => setSleepMode(el.sleepSelect.value));
+    document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => applyFilter(btn.dataset.filter, true)));
+
+    loadInitial();
+  </script>
+</body>
+</html>

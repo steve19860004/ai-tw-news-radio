@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.gradle/
+build/
+app/build/
+app/src/main/assets/
+release.jks
+reports/daily_update.log
