@@ -147,6 +147,21 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     public class AndroidBridge {
         @JavascriptInterface
+        public String loadAssetJson(String filename) {
+            try (InputStream is = getAssets().open(filename)) {
+                java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[4096];
+                int n;
+                while ((n = is.read(buf)) != -1) {
+                    bos.write(buf, 0, n);
+                }
+                return bos.toString("UTF-8");
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
         public boolean hasNativeTts() {
             return true;
         }

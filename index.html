@@ -769,6 +769,16 @@
     }
 
     async function loadInitial() {
+      // 0. Android App 內直接從原生 Asset 讀 news_data.json（避開 file:// fetch 限制）
+      if (window.AndroidBridge && typeof window.AndroidBridge.loadAssetJson === "function") {
+        try {
+          const raw = window.AndroidBridge.loadAssetJson("news_data.json");
+          if (raw) {
+            const data = JSON.parse(raw);
+            if (data?.items?.length) { applyNewsData(data, true); return; }
+          }
+        } catch (_) {}
+      }
       const urls = location.protocol.startsWith("http")
         ? ["/api/news", "./news_data.json"]
         : ["./news_data.json"];
