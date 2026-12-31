@@ -5,7 +5,11 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -27,12 +31,16 @@ import java.util.Date;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
+import java.util.UUID;
 
 import javax.xml.parsers.DocumentBuilderFactory;
 
-public class MainActivity extends Activity {
+public class MainActivity extends Activity implements TextToSpeech.OnInitListener {
     private WebView webView;
     private PowerManager.WakeLock wakeLock;
+    private TextToSpeech tts;
+    private boolean ttsReady = false;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -44,6 +52,36 @@ public class MainActivity extends Activity {
             wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "AINewsRadio:AudioLock");
             wakeLock.acquire(60 * 60 * 1000L);
         }
+
+        tts = new TextToSpeech(this, this);
+        tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+            @Override
+            public void onStart(String utteranceId) {}
+
+            @Override
+            public void onDone(String utteranceId) {
+                mainHandler.post(() -> {
+                    if (webView != null) {
+                        webView.evaluateJavascript(
+                                "window.__onNativeTtsDone && window.__onNativeTtsDone(" + JSONObject.quote(utteranceId) + ");",
+                                null
+                        );
+                    }
+                });
+            }
+
+            @Override
+            public void onError(String utteranceId) {
+                mainHandler.post(() -> {
+                    if (webView != null) {
+                        webView.evaluateJavascript(
+                                "window.__onNativeTtsDone && window.__onNativeTtsDone(" + JSONObject.quote(utteranceId) + ");",
+                                null
+                        );
+                    }
+                });
+            }
+        });
 
         webView = new WebView(this);
         WebSettings s = webView.getSettings();
@@ -73,6 +111,17 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    public void onInit(int status) {
+        if (status == TextToSpeech.SUCCESS) {
+            int res = tts.setLanguage(Locale.TAIWAN);
+            if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                tts.setLanguage(Locale.TRADITIONAL_CHINESE);
+            }
+            ttsReady = true;
+        }
+    }
+
+    @Override
     public void onBackPressed() {
         if (webView != null && webView.canGoBack()) {
             webView.goBack();
@@ -83,6 +132,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (tts != null) {
+            tts.stop();
+            tts.shutdown();
+        }
         if (wakeLock != null && wakeLock.isHeld()) {
             wakeLock.release();
         }
@@ -92,7 +145,31 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
-    public static class AndroidBridge {
+    public class AndroidBridge {
+        @JavascriptInterface
+        public boolean hasNativeTts() {
+            return true;
+        }
+
+        @JavascriptInterface
+        public String speak(String text, float rate) {
+            String uttId = UUID.randomUUID().toString();
+            if (tts != null && ttsReady && text != null && !text.trim().isEmpty()) {
+                float safeRate = Math.max(0.5f, Math.min(2.0f, rate));
+                tts.setSpeechRate(safeRate);
+                tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, uttId);
+                return uttId;
+            }
+            return "";
+        }
+
+        @JavascriptInterface
+        public void stopSpeak() {
+            if (tts != null) {
+                tts.stop();
+            }
+        }
+
         @JavascriptInterface
         public String fetchLiveNews() {
             try {
@@ -125,7 +202,7 @@ public class MainActivity extends Activity {
 
         private void fetchRss(String urlStr, String category, String tag, int limit, JSONArray out) throws Exception {
             HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
-            conn.setRequestProperty("User-Agent", "Mozilla/5.0 Android NewsRadio/1.0");
+            conn.setRequestProperty("User-Agent", "Mozilla/5.0 Android NewsRadio/1.1");
             conn.setConnectTimeout(12000);
             conn.setReadTimeout(12000);
             try (InputStream is = conn.getInputStream()) {
